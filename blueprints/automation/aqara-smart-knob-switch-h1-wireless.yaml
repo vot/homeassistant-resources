@@ -1,0 +1,135 @@
+---
+blueprint:
+  name: Aqara Smart Knob Switch H1
+
+  description: >-
+    This automation allows using an Aqara Smart Knob Switch H1 to trigger actions.
+    Requires a custom ZHA quirk. The device needs to be set to Events mode.
+
+  domain: automation
+
+  input:
+    dial:
+      name: Aqara Smart Knob Switch H1
+      description: Select the rotary dial you wish to use
+      selector:
+        device:
+          integration: zha
+          manufacturer: Aqara
+          model: Smart Knob Switch H1 (Wireless)
+
+    single:
+      name: Single Press
+      description: Action on a single press
+      selector:
+        action:
+      default: []
+
+    double:
+      name: Double Press
+      description: Action on a double press
+      selector:
+        action:
+      default: []
+
+    long:
+      name: Long Press
+      description: Action on a long press
+      selector:
+        action:
+      default: []
+
+    left:
+      name: Left Turn
+      description: Action on rotating left
+      selector:
+        action:
+      default: []
+
+    right:
+      name: Right Turn
+      description: Action on rotating right
+      selector:
+        action:
+      default: []
+
+    hold_left:
+      name: Hold + Left Turn
+      description: Action when holding the button and rotating left
+      selector:
+        action:
+      default: []
+
+    hold_right:
+      name: Hold + Right Turn
+      description: Action when holding the button and rotating right
+      selector:
+        action:
+      default: []
+
+mode: restart
+max_exceeded: silent
+
+trigger:
+  - platform: event
+    event_type: zha_event
+    event_data:
+      device_id: !input dial
+
+action:
+  - choose:
+
+      # Single press
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.event.data.command == "1_single" }}
+        sequence: !input single
+
+      # Double press
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.event.data.command == "1_double" }}
+        sequence: !input double
+
+      # Long press
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.event.data.command == "1_hold" }}
+        sequence: !input long
+
+      # Free rotation - left
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.event.data.command == "continued_rotating"
+                 and trigger.event.data.args.device_rotated == "left" }}
+        sequence: !input left
+
+      # Free rotation - right
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.event.data.command == "continued_rotating"
+                 and trigger.event.data.args.device_rotated == "right" }}
+        sequence: !input right
+
+      # Hold + rotate left
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.event.data.command == "hold_continued_rotating"
+                 and trigger.event.data.args.device_rotated == "left" }}
+        sequence: !input hold_left
+
+      # Hold + rotate right
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.event.data.command == "hold_continued_rotating"
+                 and trigger.event.data.args.device_rotated == "right" }}
+        sequence: !input hold_right
+
+    default: []
