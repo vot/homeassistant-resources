@@ -41,10 +41,29 @@ from zhaquirks.xiaomi.aqara.opple_remote import (
     COMMAND_1_SINGLE,
     MultistateInputCluster,
 )
-from zhaquirks.xiaomi.aqara.remote_h1 import (
-    AqaraRemoteManuSpecificCluster,
-    AqaraSwitchOperationMode,
-)
+# from zhaquirks.xiaomi.aqara.remote_h1 import (
+#     AqaraRemoteManuSpecificCluster,
+#     AqaraSwitchOperationMode,
+# )
+
+class KnobRemoteManuSpecificCluster(AqaraRemoteManuSpecificCluster):
+    """Aqara H1 knob manufacturer cluster with forced Event mode."""
+
+    async def apply_custom_configuration(self, *args, **kwargs):
+        """Force Event operation mode during device configuration."""
+        self.debug("Forcing Aqara H1 operation mode to Event")
+
+        try:
+            result = await self.write_attributes(
+                {"operation_mode": 1},
+                manufacturer=0x115F,
+            )
+            self.debug("Event mode write result: %s", result)
+        except Exception:
+            self.warning(
+                "Unable to set Event mode. Wake the knob and reconfigure it.",
+                exc_info=True,
+            )
 
 # Device advertises MainsPowered in its MAC capability flags; clear it so ZHA
 # treats it as a battery-powered end device.
@@ -228,18 +247,19 @@ def _rotation_trigger(command: str, direction: str) -> dict[str, Any]:
     .node_descriptor(H1_KNOB_NODE_DESCRIPTOR)
     .replaces(XiaomiPowerConfiguration)
     .adds(MultistateInputCluster)
-    .replaces(AqaraRemoteManuSpecificCluster)
+    # .replaces(AqaraRemoteManuSpecificCluster)
+    .replaces(KnobRemoteManuSpecificCluster)
     .adds_endpoint(71, device_type=zha.DeviceType.DIMMER_SWITCH)
     .adds(KnobManuSpecificCluster, endpoint_id=71)
     .adds_endpoint(72, device_type=zha.DeviceType.SHADE_CONTROLLER)
     .adds(KnobManuSpecificCluster, endpoint_id=72)
-    .enum(
-        attribute_name=AqaraRemoteManuSpecificCluster.AttributeDefs.operation_mode.name,
-        enum_class=AqaraSwitchOperationMode,
-        cluster_id=AqaraRemoteManuSpecificCluster.cluster_id,
-        translation_key="operation_mode",
-        fallback_name="Operation mode",
-    )
+    # .enum(
+    #     attribute_name=AqaraRemoteManuSpecificCluster.AttributeDefs.operation_mode.name,
+    #     enum_class=AqaraSwitchOperationMode,
+    #     cluster_id=AqaraRemoteManuSpecificCluster.cluster_id,
+    #     translation_key="operation_mode",
+    #     fallback_name="Operation mode",
+    # )
     .device_automation_triggers(
         {
             # button presses (operation_mode == event)
