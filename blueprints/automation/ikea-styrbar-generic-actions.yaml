@@ -1,0 +1,530 @@
+blueprint:
+  name: IKEA Styrbar remote - generic actions
+  description: >
+    Generic IKEA STYRBAR remote blueprint for ZHA.
+
+    It is not bound to lights or covers. Each button can have single,
+    double-tap, hold, and release actions. Hold actions can be run once
+    when the remote reports a long press, or repeated while the button is
+    held until the release event cancels the running automation.
+
+    Double-tap detection is virtual because the remote does not send a
+    native double-press event. For that feature, and for telling left and
+    right arrow releases apart, create one Text helper entity, for example
+    Settings -> Devices & Services -> Helpers -> Create Helper -> Text, and
+    select it in the blueprint.
+  domain: automation
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    remote:
+      name: Remote
+      description: IKEA STYRBAR remote paired in ZHA.
+      selector:
+        device:
+          integration: zha
+          manufacturer: IKEA of Sweden
+          model: Remote Control N2
+          multiple: false
+    helper_last_button_event:
+      name: Helper - last button event
+      description: >
+        Text helper used to remember the previous button event. Required for
+        virtual double-tap detection and for deciding whether a Scenes release
+        was left or right.
+      default: ''
+      selector:
+        entity:
+          domain: input_text
+          multiple: false
+    step:
+      name: Step size
+      description: >
+        Optional number exposed to your configured actions as `step`. Useful
+        for cover position steps, volume steps, brightness steps, etc.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: '%'
+    double_tap_buttons:
+      name: Detect double tap for
+      description: >
+        Buttons where a second press within the double-tap window should run a
+        double-tap action. Enabling this adds a short delay to the single-press
+        action for the selected buttons.
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+            - Up
+            - Down
+            - Left
+            - Right
+    double_tap_window:
+      name: Double-tap window
+      description: Maximum time between two presses to count as a double tap.
+      default: 450
+      selector:
+        number:
+          min: 100
+          max: 2000
+          step: 50
+          unit_of_measurement: ms
+          mode: box
+    repeat_hold_buttons:
+      name: Repeat hold action while pressed
+      description: >
+        Buttons where the hold action should be repeated while the button is
+        held. If a button is not selected, its hold action is run once when
+        the long-press event is received.
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+            - Up
+            - Down
+            - Left
+            - Right
+    hold_repeat_interval:
+      name: Hold repeat interval
+      description: Delay between repeated hold actions for buttons selected above.
+      default: 0.5
+      selector:
+        number:
+          min: 0.1
+          max: 5.0
+          step: 0.1
+          unit_of_measurement: seconds
+          mode: slider
+    hold_trigger_delay:
+      name: Hold action delay
+      description: >
+        Optional delay after the remote reports a hold before the hold action
+        starts. Set 0 for cover actions that should start immediately and be
+        stopped by the release action.
+      default: 0
+      selector:
+        number:
+          min: 0.0
+          max: 5.0
+          step: 0.1
+          unit_of_measurement: seconds
+          mode: slider
+    max_hold_repeats:
+      name: Maximum hold repeats
+      description: Safety limit for repeated hold actions if a release event is missed.
+      default: 200
+      selector:
+        number:
+          min: 1
+          max: 1000
+          step: 1
+          mode: box
+    release_grace_ms:
+      name: Ignore short press after release
+      description: >
+        Ignore a short-press event if it arrives this soon after the same
+        button's release event. Set to 0 to disable.
+      default: 800
+      selector:
+        number:
+          min: 0
+          max: 3000
+          step: 50
+          unit_of_measurement: ms
+          mode: box
+    button_up_short:
+      name: Up button - single press
+      description: Action to run on a single press of the Up button.
+      default: []
+      selector:
+        action: {}
+    button_up_double:
+      name: Up button - double tap
+      description: Action to run on a virtual double tap of the Up button.
+      default: []
+      selector:
+        action: {}
+    button_up_long:
+      name: Up button - hold
+      description: Action to run when the Up button is held.
+      default: []
+      selector:
+        action: {}
+    button_up_release:
+      name: Up button - release
+      description: Action to run when the Up button is released after being held.
+      default: []
+      selector:
+        action: {}
+    button_down_short:
+      name: Down button - single press
+      description: Action to run on a single press of the Down button.
+      default: []
+      selector:
+        action: {}
+    button_down_double:
+      name: Down button - double tap
+      description: Action to run on a virtual double tap of the Down button.
+      default: []
+      selector:
+        action: {}
+    button_down_long:
+      name: Down button - hold
+      description: Action to run when the Down button is held.
+      default: []
+      selector:
+        action: {}
+    button_down_release:
+      name: Down button - release
+      description: Action to run when the Down button is released after being held.
+      default: []
+      selector:
+        action: {}
+    button_left_short:
+      name: Left button - single press
+      description: Action to run on a single press of the Left button.
+      default: []
+      selector:
+        action: {}
+    button_left_double:
+      name: Left button - double tap
+      description: Action to run on a virtual double tap of the Left button.
+      default: []
+      selector:
+        action: {}
+    button_left_long:
+      name: Left button - hold
+      description: Action to run when the Left button is held.
+      default: []
+      selector:
+        action: {}
+    button_left_release:
+      name: Left button - release
+      description: Action to run when the Left button is released after being held.
+      default: []
+      selector:
+        action: {}
+    button_right_short:
+      name: Right button - single press
+      description: Action to run on a single press of the Right button.
+      default: []
+      selector:
+        action: {}
+    button_right_double:
+      name: Right button - double tap
+      description: Action to run on a virtual double tap of the Right button.
+      default: []
+      selector:
+        action: {}
+    button_right_long:
+      name: Right button - hold
+      description: Action to run when the Right button is held.
+      default: []
+      selector:
+        action: {}
+    button_right_release:
+      name: Right button - release
+      description: Action to run when the Right button is released after being held.
+      default: []
+      selector:
+        action: {}
+variables:
+  remote_device: !input remote
+  helper_last_button_event: !input helper_last_button_event
+  step: !input step
+  double_tap_buttons: !input double_tap_buttons
+  double_tap_window: !input double_tap_window
+  repeat_hold_buttons: !input repeat_hold_buttons
+  hold_repeat_interval: !input hold_repeat_interval
+  hold_trigger_delay: !input hold_trigger_delay
+  max_hold_repeats: !input max_hold_repeats
+  release_grace_ms: !input release_grace_ms
+  button_up_short: !input button_up_short
+  button_up_double: !input button_up_double
+  button_up_long: !input button_up_long
+  button_up_release: !input button_up_release
+  button_down_short: !input button_down_short
+  button_down_double: !input button_down_double
+  button_down_long: !input button_down_long
+  button_down_release: !input button_down_release
+  button_left_short: !input button_left_short
+  button_left_double: !input button_left_double
+  button_left_long: !input button_left_long
+  button_left_release: !input button_left_release
+  button_right_short: !input button_right_short
+  button_right_double: !input button_right_double
+  button_right_long: !input button_right_long
+  button_right_release: !input button_right_release
+mode: restart
+max_exceeded: silent
+trigger:
+  - platform: event
+    event_type: zha_event
+    event_data:
+      device_id: !input remote
+conditions:
+  - condition: template
+    value_template: >-
+      {% set command = trigger.event.data.command | default('') %}
+      {% set cluster_id = trigger.event.data.cluster_id | default(0) | int %}
+      {% set endpoint_id = trigger.event.data.endpoint_id | default(0) | int %}
+      {% set args = trigger.event.data.args | default([]) | list %}
+      {{ endpoint_id == 1
+         and cluster_id in [5, 6, 8]
+         and command in ['on', 'off', 'move_with_on_off', 'move', 'stop', 'stop_with_on_off', 'press', 'hold', 'release']
+         and not (command == 'release' and cluster_id == 5 and args | join(',') == '0') }}
+action:
+  - variables:
+      command: "{{ trigger.event.data.command | default('') }}"
+      cluster_id: "{{ trigger.event.data.cluster_id | default(0) | int }}"
+      endpoint_id: "{{ trigger.event.data.endpoint_id | default(0) | int }}"
+      args: "{{ trigger.event.data.args | default([]) | list }}"
+      raw_state: "{{ states(helper_last_button_event) if helper_last_button_event else '' }}"
+      deserialized_state: >-
+        {{ (raw_state | from_json)
+           if raw_state is string
+              and raw_state | regex_match('^\\{\\s*?((\\"a\\":\\s*?\\".*\\"|\\"t\\":\\s*?\\d+\\.\\d+)(,\\s*?)?){2}\\s*?\\}$')
+           else {} }}
+      last_event: "{{ deserialized_state.a | default('') }}"
+      trigger_delta: "{{ ((as_timestamp(now()) - (deserialized_state.t | default(0))) * 1000) | int }}"
+  - variables:
+      event_key: >-
+        {%- set args_joined = args | join(',') -%}
+        {%- set release_grace = release_grace_ms | int -%}
+        {%- set short_after_release = release_grace > 0 and trigger_delta <= release_grace -%}
+        {%- if command == 'on' and cluster_id == 6 and endpoint_id == 1 -%}
+          {%- if short_after_release and last_event == 'up_release' -%}ignore{%- else -%}up_short{%- endif -%}
+        {%- elif command == 'move_with_on_off' and cluster_id == 8 and endpoint_id == 1 -%}up_long
+        {%- elif command == 'off' and cluster_id == 6 and endpoint_id == 1 -%}
+          {%- if short_after_release and last_event == 'down_release' -%}ignore{%- else -%}down_short{%- endif -%}
+        {%- elif command == 'move' and cluster_id == 8 and endpoint_id == 1 -%}down_long
+        {%- elif command in ['stop', 'stop_with_on_off'] and cluster_id == 8 and endpoint_id == 1 -%}
+          {%- if last_event == 'down_long' or (command == 'stop' and last_event != 'up_long') -%}down_release
+          {%- else -%}up_release
+          {%- endif -%}
+        {%- elif command == 'press' and cluster_id == 5 and endpoint_id == 1 and args_joined == '257,13,0' -%}
+          {%- if short_after_release and last_event == 'left_release' -%}ignore{%- else -%}left_short{%- endif -%}
+        {%- elif command == 'hold' and cluster_id == 5 and endpoint_id == 1 and args_joined == '3329,0' -%}left_long
+        {%- elif command == 'press' and cluster_id == 5 and endpoint_id == 1 and args_joined == '256,13,0' -%}
+          {%- if short_after_release and last_event == 'right_release' -%}ignore{%- else -%}right_short{%- endif -%}
+        {%- elif command == 'hold' and cluster_id == 5 and endpoint_id == 1 and args_joined == '3328,0' -%}right_long
+        {%- elif command == 'release' and cluster_id == 5 and endpoint_id == 1 and args_joined != '0' -%}
+          {%- if last_event == 'left_long' -%}left_release
+          {%- elif last_event == 'right_long' -%}right_release
+          {%- else -%}arrow_release
+          {%- endif -%}
+        {%- else -%}ignore
+        {%- endif -%}
+      button_name: >-
+        {%- if event_key.endswith('_short') or event_key.endswith('_long') or event_key.endswith('_release') -%}
+        {{ event_key.split('_')[0] }}
+        {%- else -%}
+        {{ '' }}
+        {%- endif -%}
+      double_tap_buttons_lower: "{{ double_tap_buttons | default([]) | map('lower') | list }}"
+      repeat_hold_buttons_lower: "{{ repeat_hold_buttons | default([]) | map('lower') | list }}"
+  - choose:
+      - conditions: "{{ helper_last_button_event != '' and event_key != 'ignore' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: "{{ helper_last_button_event }}"
+            data:
+              value: '{{ {"a": event_key, "t": as_timestamp(now())} | to_json }}'
+  - choose:
+      - conditions: "{{ event_key == 'up_short' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button_name in double_tap_buttons_lower }}"
+                sequence:
+                  - choose:
+                      - conditions: "{{ last_event == 'up_short' and trigger_delta <= double_tap_window | int }}"
+                        sequence:
+                          - action: input_text.set_value
+                            target:
+                              entity_id: "{{ helper_last_button_event }}"
+                            data:
+                              value: '{{ {"a": "up_double", "t": as_timestamp(now())} | to_json }}'
+                          - choose:
+                              - conditions: []
+                                sequence: !input button_up_double
+                    default:
+                        - delay:
+                            milliseconds: "{{ double_tap_window | int }}"
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_up_short
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_up_short
+      - conditions: "{{ event_key == 'down_short' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button_name in double_tap_buttons_lower }}"
+                sequence:
+                  - choose:
+                      - conditions: "{{ last_event == 'down_short' and trigger_delta <= double_tap_window | int }}"
+                        sequence:
+                          - action: input_text.set_value
+                            target:
+                              entity_id: "{{ helper_last_button_event }}"
+                            data:
+                              value: '{{ {"a": "down_double", "t": as_timestamp(now())} | to_json }}'
+                          - choose:
+                              - conditions: []
+                                sequence: !input button_down_double
+                    default:
+                        - delay:
+                            milliseconds: "{{ double_tap_window | int }}"
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_down_short
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_down_short
+      - conditions: "{{ event_key == 'left_short' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button_name in double_tap_buttons_lower }}"
+                sequence:
+                  - choose:
+                      - conditions: "{{ last_event == 'left_short' and trigger_delta <= double_tap_window | int }}"
+                        sequence:
+                          - action: input_text.set_value
+                            target:
+                              entity_id: "{{ helper_last_button_event }}"
+                            data:
+                              value: '{{ {"a": "left_double", "t": as_timestamp(now())} | to_json }}'
+                          - choose:
+                              - conditions: []
+                                sequence: !input button_left_double
+                    default:
+                        - delay:
+                            milliseconds: "{{ double_tap_window | int }}"
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_left_short
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_left_short
+      - conditions: "{{ event_key == 'right_short' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button_name in double_tap_buttons_lower }}"
+                sequence:
+                  - choose:
+                      - conditions: "{{ last_event == 'right_short' and trigger_delta <= double_tap_window | int }}"
+                        sequence:
+                          - action: input_text.set_value
+                            target:
+                              entity_id: "{{ helper_last_button_event }}"
+                            data:
+                              value: '{{ {"a": "right_double", "t": as_timestamp(now())} | to_json }}'
+                          - choose:
+                              - conditions: []
+                                sequence: !input button_right_double
+                    default:
+                        - delay:
+                            milliseconds: "{{ double_tap_window | int }}"
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_right_short
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_right_short
+      - conditions: "{{ event_key == 'up_long' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ hold_trigger_delay | float > 0 }}"
+                sequence:
+                  - delay:
+                      seconds: "{{ hold_trigger_delay | float }}"
+          - choose:
+              - conditions: "{{ button_name in repeat_hold_buttons_lower and button_up_long | length > 0 }}"
+                sequence:
+                  - repeat:
+                      while: "{{ repeat.index <= max_hold_repeats | int }}"
+                      sequence:
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_up_long
+                        - delay:
+                            seconds: "{{ hold_repeat_interval | float }}"
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_up_long
+      - conditions: "{{ event_key == 'down_long' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ hold_trigger_delay | float > 0 }}"
+                sequence:
+                  - delay:
+                      seconds: "{{ hold_trigger_delay | float }}"
+          - choose:
+              - conditions: "{{ button_name in repeat_hold_buttons_lower and button_down_long | length > 0 }}"
+                sequence:
+                  - repeat:
+                      while: "{{ repeat.index <= max_hold_repeats | int }}"
+                      sequence:
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_down_long
+                        - delay:
+                            seconds: "{{ hold_repeat_interval | float }}"
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_down_long
+      - conditions: "{{ event_key == 'left_long' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button_name in repeat_hold_buttons_lower and button_left_long | length > 0 }}"
+                sequence:
+                  - repeat:
+                      while: "{{ repeat.index <= max_hold_repeats | int }}"
+                      sequence:
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_left_long
+                        - delay:
+                            seconds: "{{ hold_repeat_interval | float }}"
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_left_long
+      - conditions: "{{ event_key == 'right_long' }}"
+        sequence:
+          - choose:
+              - conditions: "{{ button_name in repeat_hold_buttons_lower and button_right_long | length > 0 }}"
+                sequence:
+                  - repeat:
+                      while: "{{ repeat.index <= max_hold_repeats | int }}"
+                      sequence:
+                        - choose:
+                            - conditions: []
+                              sequence: !input button_right_long
+                        - delay:
+                            seconds: "{{ hold_repeat_interval | float }}"
+            default:
+                - choose:
+                    - conditions: []
+                      sequence: !input button_right_long
+      - conditions: "{{ event_key == 'up_release' }}"
+        sequence: !input button_up_release
+      - conditions: "{{ event_key == 'down_release' }}"
+        sequence: !input button_down_release
+      - conditions: "{{ event_key == 'left_release' }}"
+        sequence: !input button_left_release
+      - conditions: "{{ event_key == 'right_release' }}"
+        sequence: !input button_right_release
