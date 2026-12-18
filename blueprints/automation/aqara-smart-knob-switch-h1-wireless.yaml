@@ -3,7 +3,7 @@ blueprint:
   name: Aqara Smart Knob Switch H1
 
   description: >-
-    This automation allows using an Aqara Smart Knob Switch H1 to trigger actions.
+    This automation allows using an Aqara Smart Knob Switch H1 (ZNXNKG02LM) to trigger actions.
     Requires a custom ZHA quirk. The device needs to be set to Events mode.
 
   domain: automation

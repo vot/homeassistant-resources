@@ -1,12 +1,6 @@
 blueprint:
-  name: ZHA - IKEA four button remote for lights
-  description: 'Control lights with an IKEA four button remote (the square ones),
-    for use with [ZHA](https://www.home-assistant.io/integrations/zha/).
-
-
-    Extends [SwerveShot](https://community.home-assistant.io/u/SwerveShot)''s [version](https://community.home-assistant.io/t/zha-ikea-four-button-remote-for-lights/347657)
-    which is based on the work of [frenck](https://community.home-assistant.io/u/frenck)
-    with the five button version.
+  name: IKEA Styrbar remote
+  description: 'Remote control using IKEA four button remote (the square ones).
 
 
     Pressing the up button will turn on the lights at the last set brightness (unless
