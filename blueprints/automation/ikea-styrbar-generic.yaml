@@ -1,5 +1,5 @@
 blueprint:
-  name: IKEA Styrbar remote (generic)
+  name: IKEA Styrbar remote (generic) [v1.1]
   domain: automation
   source_url: https://github.com/vot/homeassistant-resources/blob/master/blueprints/automation/ikea-styrbar-generic.yaml
   homeassistant:
@@ -17,6 +17,10 @@ blueprint:
     right arrow releases apart, create one Text helper entity, for example
     Settings -> Devices & Services -> Helpers -> Create Helper -> Text, and
     select it in the blueprint.
+
+    Note: when double tap is enabled for a button, its single-press action
+    is delayed by the double-tap window so a quick second press can be
+    recognized.
 
   input:
     remote:
@@ -70,11 +74,15 @@ blueprint:
             - Right
     double_tap_window:
       name: Double-tap window
-      description: Maximum time between two presses to count as a double tap.
-      default: 450
+      description: >
+        Maximum time between two presses to count as a double tap.
+        For buttons with double tap enabled, single press waits this long
+        before running so a fast second tap can be detected. 400-600 ms works
+        well for quick taps; increase if your second tap is missed.
+      default: 500
       selector:
         number:
-          min: 100
+          min: 150
           max: 2000
           step: 50
           unit_of_measurement: ms
@@ -291,11 +299,36 @@ action:
       cluster_id: "{{ trigger.event.data.cluster_id | default(0) | int }}"
       endpoint_id: "{{ trigger.event.data.endpoint_id | default(0) | int }}"
       args: "{{ trigger.event.data.args | default([]) | list }}"
+      event_time: "{{ as_timestamp(trigger.event.time_fired) | float(as_timestamp(now())) }}"
+      double_tap_configured: "{{ helper_last_button_event not in ['', none, 'None'] and (double_tap_buttons | default([]) | length > 0) }}"
+      button_candidate: >-
+        {%- set args_joined = args | join(',') -%}
+        {%- if command == 'on' and cluster_id == 6 and endpoint_id == 1 -%}up
+        {%- elif command == 'off' and cluster_id == 6 and endpoint_id == 1 -%}down
+        {%- elif command == 'press' and cluster_id == 5 and endpoint_id == 1 and args_joined == '257,13,0' -%}left
+        {%- elif command == 'press' and cluster_id == 5 and endpoint_id == 1 and args_joined == '256,13,0' -%}right
+        {%- else -%}{%- endif -%}
+      double_tap_candidate: "{{ double_tap_configured and button_candidate in (double_tap_buttons | default([]) | map('lower') | list) }}"
       raw_state: "{{ states(helper_last_button_event) | default('', true) if helper_last_button_event not in ['', none, 'None'] else '' }}"
       parts: "{{ raw_state.split('|') if raw_state is string and '|' in raw_state else [] }}"
       last_event: "{{ parts[0] if parts | length >= 2 else '' }}"
       last_time: "{{ parts[1] | float(0) if parts | length >= 2 else 0 }}"
-      trigger_delta: "{{ ((as_timestamp(now()) - last_time) * 1000) | int(999999) if last_time > 0 else 999999 }}"
+      trigger_delta: "{{ ((event_time - last_time) * 1000) | int(999999) if last_time > 0 else 999999 }}"
+  # Fast second presses can restart the previous run before its helper write is
+  # visible. When this press is on a double-tap-enabled button, wait briefly and
+  # re-read the helper so a quick second tap can see the first tap's stored event.
+  # Timing uses the original event timestamp, so this delay doesn't widen the window.
+  - choose:
+      - conditions: "{{ double_tap_candidate }}"
+        sequence:
+          - delay:
+              milliseconds: 100
+          - variables:
+              raw_state: "{{ states(helper_last_button_event) | default('', true) if helper_last_button_event not in ['', none, 'None'] else '' }}"
+              parts: "{{ raw_state.split('|') if raw_state is string and '|' in raw_state else [] }}"
+              last_event: "{{ parts[0] if parts | length >= 2 else '' }}"
+              last_time: "{{ parts[1] | float(0) if parts | length >= 2 else 0 }}"
+              trigger_delta: "{{ ((event_time - last_time) * 1000) | int(999999) if last_time > 0 else 999999 }}"
   - variables:
       event_key: >-
         {%- set args_joined = args | join(',') -%}
@@ -336,7 +369,7 @@ action:
         {%- endif -%}
       double_tap_buttons_lower: "{{ double_tap_buttons | default([]) | map('lower') | list }}"
       repeat_hold_buttons_lower: "{{ repeat_hold_buttons | default([]) | map('lower') | list }}"
-      double_tap_enabled: "{{ helper_last_button_event not in ['', none, 'None'] and (double_tap_buttons_lower | length > 0) }}"
+      double_tap_enabled: "{{ helper_last_button_event not in ['', none, 'None'] and button_name in double_tap_buttons_lower }}"
   - choose:
       - conditions: "{{ helper_last_button_event != '' and event_key != 'ignore' }}"
         sequence:
@@ -344,12 +377,12 @@ action:
             target:
               entity_id: "{{ helper_last_button_event }}"
             data:
-              value: "{{ event_key ~ '|' ~ as_timestamp(now()) }}"
+              value: "{{ event_key ~ '|' ~ event_time }}"
   - choose:
       - conditions: "{{ event_key == 'up_short' }}"
         sequence:
           - choose:
-              - conditions: "{{ double_tap_enabled and button_name in double_tap_buttons_lower }}"
+              - conditions: "{{ double_tap_enabled }}"
                 sequence:
                   - choose:
                       - conditions: "{{ last_event == 'up_short' and trigger_delta <= double_tap_window | int }}"
@@ -358,7 +391,7 @@ action:
                             target:
                               entity_id: "{{ helper_last_button_event }}"
                             data:
-                              value: "up_double|{{ as_timestamp(now()) }}"
+                              value: "up_double|{{ event_time }}"
                           - choose:
                               - conditions: []
                                 sequence: !input button_up_double
@@ -375,7 +408,7 @@ action:
       - conditions: "{{ event_key == 'down_short' }}"
         sequence:
           - choose:
-              - conditions: "{{ double_tap_enabled and button_name in double_tap_buttons_lower }}"
+              - conditions: "{{ double_tap_enabled }}"
                 sequence:
                   - choose:
                       - conditions: "{{ last_event == 'down_short' and trigger_delta <= double_tap_window | int }}"
@@ -384,7 +417,7 @@ action:
                             target:
                               entity_id: "{{ helper_last_button_event }}"
                             data:
-                              value: "down_double|{{ as_timestamp(now()) }}"
+                              value: "down_double|{{ event_time }}"
                           - choose:
                               - conditions: []
                                 sequence: !input button_down_double
@@ -401,7 +434,7 @@ action:
       - conditions: "{{ event_key == 'left_short' }}"
         sequence:
           - choose:
-              - conditions: "{{ double_tap_enabled and button_name in double_tap_buttons_lower }}"
+              - conditions: "{{ double_tap_enabled }}"
                 sequence:
                   - choose:
                       - conditions: "{{ last_event == 'left_short' and trigger_delta <= double_tap_window | int }}"
@@ -410,7 +443,7 @@ action:
                             target:
                               entity_id: "{{ helper_last_button_event }}"
                             data:
-                              value: "left_double|{{ as_timestamp(now()) }}"
+                              value: "left_double|{{ event_time }}"
                           - choose:
                               - conditions: []
                                 sequence: !input button_left_double
@@ -427,7 +460,7 @@ action:
       - conditions: "{{ event_key == 'right_short' }}"
         sequence:
           - choose:
-              - conditions: "{{ double_tap_enabled and button_name in double_tap_buttons_lower }}"
+              - conditions: "{{ double_tap_enabled }}"
                 sequence:
                   - choose:
                       - conditions: "{{ last_event == 'right_short' and trigger_delta <= double_tap_window | int }}"
@@ -436,7 +469,7 @@ action:
                             target:
                               entity_id: "{{ helper_last_button_event }}"
                             data:
-                              value: "right_double|{{ as_timestamp(now()) }}"
+                              value: "right_double|{{ event_time }}"
                           - choose:
                               - conditions: []
                                 sequence: !input button_right_double
