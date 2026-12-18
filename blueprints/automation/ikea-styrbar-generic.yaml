@@ -7,20 +7,26 @@ blueprint:
   description: >
     Generic IKEA STYRBAR remote blueprint for ZHA.
 
-    Each button can have single, double-tap, hold, and release actions.
+    Each button can have single, double-tap, hold and release actions.
+
     Hold actions can be run once when the remote reports a long press,
     or repeated while the button is held until the release event
     cancels the running automation.
 
     Double-tap detection is virtual because the remote does not send a
     native double-press event. For that feature, and for telling left and
-    right arrow releases apart, create one Text helper entity, for example
-    Settings -> Devices & Services -> Helpers -> Create Helper -> Text, and
-    select it in the blueprint.
+    right arrow releases apart, create one Text helper entity
+    (Settings -> Devices & Services -> Helpers -> Create Helper -> Text),
+    and select it in the blueprint. You'll need one helper per remote.
 
-    Note: when double tap is enabled for a button, its single-press action
+    Note 1: when double tap is enabled for a button, its single-press action
     is delayed by the double-tap window so a quick second press can be
     recognized.
+
+    Note 2: the double-tap events on up / down buttons (on / off) will
+    not work faster than ~400ms due to debouncing on the firmware level.
+    This is a device limitation, the left and right buttons will work
+    much better with double-taps.
 
   input:
     remote:
@@ -40,23 +46,12 @@ blueprint:
         Helpers -> Create Helper -> Text) and select it here. Required for
         virtual double-tap detection and for deciding whether a left/right
         release belongs to the left or right arrow.
+        Suggested name: `ikea_styrbar_n2_[location]_last_event`
       default: ''
       selector:
         entity:
           domain: input_text
           multiple: false
-    step:
-      name: Step size
-      description: >
-        Optional number exposed to your configured actions as `step`. Useful
-        for cover position steps, volume steps, brightness steps, etc.
-      default: 10
-      selector:
-        number:
-          min: 1
-          max: 100
-          step: 1
-          unit_of_measurement: '%'
     double_tap_buttons:
       name: Detect double tap for
       description: >
@@ -251,7 +246,6 @@ blueprint:
 variables:
   remote_device: !input remote
   helper_last_button_event: !input helper_last_button_event
-  step: !input step
   double_tap_buttons: !input double_tap_buttons
   double_tap_window: !input double_tap_window
   repeat_hold_buttons: !input repeat_hold_buttons
